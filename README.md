@@ -1,58 +1,60 @@
-# shefcraft
+# Shefcraft
 
-A declarative and deterministic framework for deploying and upgrading Cairo smart contracts.
+A declarative and deterministic framework for deploying and upgrading Cairo smart contracts on Starknet. Shefcraft simplifies the process of managing upgradeable contracts through a JSON-based configuration system, built on top of the Ape framework.
+
+## Overview
+
+Shefcraft provides a streamlined approach to deploying and managing upgradeable smart contracts on Starknet. By using a declarative JSON configuration, you can define your contracts once and deploy them consistently across different networks without manual intervention.
 
 ## Features
 
-- Deploy new upgradeable contracts
-- Upgrade existing contracts
-- Declarative syntax for better developer experience
+- **Declarative Deployment**: Define contracts using simple JSON configuration files
+- **Upgradeable Contracts**: Built-in support for proxy-based upgradeable contracts
+- **ERC20 Support**: Deploy standard and upgradeable ERC20 tokens
+- **Network Flexibility**: Deploy to local, testnet, or mainnet Starknet networks
+- **Ape Integration**: Leverages the Ape framework for Starknet contract management
+- **OpenZeppelin Contracts**: Uses battle-tested OpenZeppelin Cairo contracts
 
-Coming soon:
-- Fully deterministic and idempotent deployments
-- Protostar compatibility
-- Nile compatibility
-- Automatically verifies contracts on StarkScan
+## Requirements
 
-### Cairo Upgradable ERC20
+- Python 3.9
+- Poetry (for dependency management)
+- Ape Starknet plugin
 
-Implementation of an ERC20 upgradeable in cairo 0.10.3
+## Installation
 
-#### Cairo Documentation
-- [Proxy Upgrade Pattern](https://docs.openzeppelin.com/upgrades-plugins/1.x/proxies)
-- [OpenZeppelin Proxies Cairo](https://docs.openzeppelin.com/contracts-cairo/0.4.0b/proxies)
-- [OpenZeppelin ERC20 Cairo](https://github.com/OpenZeppelin/cairo-contracts/tree/ad399728e6fcd5956a4ed347fb5e8ee731d37ec4/src/openzeppelin/token/erc20)
-- [Starknet Guide - Writing upgradeable contracts](https://medium.com/@EmpiricNetwork/starknet-guide-writing-upgradable-contracts-using-a-proxy-af3f107f238b)
+### Install Project Dependencies
 
-## Getting started
-
-Install the project dependencies:
-```
+```bash
 poetry install
 ```
 
-Install Ape for Starknet:
-```
-pip install ape-starknet
+### Install Ape for Starknet
 
+```bash
+pip install ape-starknet
 ape plugins install cairo starknet
 ```
 
-You can see the available commands running:
+## Quick Start
 
-```
+### 1. Verify Installation
+
+Check that Shefcraft is installed correctly:
+
+```bash
 shefcraft --help
 ```
 
-Now define your Shefcraft file to define the contract you want to deploy:
+### 2. Create a Deployment Configuration
+
+Create a JSON file (e.g., `deploy/project.json`) that defines your contracts:
 
 ```json
 {
-    // Configuration settings:
     "options": {
         "projectName": "My ERC20 Project"
     },
-    // Contract definitions:
     "contracts": [
         {
             "name": "MY_TOKEN",
@@ -67,136 +69,294 @@ Now define your Shefcraft file to define the contract you want to deploy:
 }
 ```
 
-Now deploy your defined project into StarkNet:
+### 3. Deploy Your Contracts
+
+Deploy your defined contracts to Starknet:
 
 ```bash
 shefcraft deploy deploy/project.json --network starknet:testnet
 ```
 
-## Contributing
+## Configuration
 
-### Install Ape Starknet
+### Deployment File Structure
 
-Install the project dependencies:
+The deployment configuration file uses the following structure:
+
+```json
+{
+    "options": {
+        "projectName": "Your Project Name"
+    },
+    "contracts": [
+        {
+            "name": "CONTRACT_NAME",
+            "type": "erc20Upgradeable",
+            "variables": {
+                "symbol": "SYMBOL",
+                "decimals": 18,
+                "totalSupply": 1000
+            }
+        }
+    ]
+}
 ```
+
+### Contract Types
+
+Currently supported contract types:
+
+- `erc20`: Standard ERC20 token
+- `erc20Upgradeable`: Upgradeable ERC20 token with proxy pattern
+
+### Contract Variables
+
+For ERC20 contracts, the following variables are required:
+
+- `symbol`: Token symbol (string)
+- `decimals`: Number of decimals (integer)
+- `totalSupply`: Initial total supply (integer)
+
+## Usage
+
+### Deploy Command
+
+Deploy contracts defined in a configuration file:
+
+```bash
+shefcraft deploy <file> [OPTIONS]
+```
+
+Options:
+- `--account`: Account alias to deploy from (default: `shefcraft-demo`)
+- `--network`: Network to deploy to (default: `starknet:testnet`)
+
+Example:
+
+```bash
+shefcraft deploy deploy/project.json --account my-account --network starknet:testnet
+```
+
+### Check Command
+
+Check deployed proxy contracts:
+
+```bash
+shefcraft check
+```
+
+## Project Structure
+
+```
+shefcraft/
+├── contracts/              # Cairo smart contracts
+│   ├── proxy.cairo        # Proxy contract
+│   └── token/             # Token contracts
+│       ├── erc20.cairo
+│       └── erc20Upgradeable.cairo
+├── deploy/                # Deployment configurations
+│   └── project.json
+├── shefcraft/             # Python package
+│   ├── backend/          # Backend deployment logic
+│   │   └── ape.py
+│   ├── core/             # Core functionality
+│   │   └── enums.py
+│   └── main.py           # CLI entry point
+└── tests/                # Test files
+```
+
+## How It Works
+
+Shefcraft uses the proxy upgrade pattern to enable contract upgrades:
+
+1. **Declaration**: The implementation contract (e.g., ERC20) is declared on Starknet
+2. **Proxy Deployment**: A proxy contract is deployed that points to the implementation
+3. **Initialization**: The proxy is initialized with contract-specific parameters
+4. **Upgrade Path**: The proxy can be upgraded to point to new implementations while maintaining the same address
+
+The proxy contract uses OpenZeppelin's proxy implementation, ensuring security and compatibility with standard upgrade patterns.
+
+## Development
+
+### Local Development Setup
+
+1. Clone the repository
+2. Install dependencies:
+
+```bash
 poetry install
 ```
 
-Install Ape for Starknet:
-```
-pip install ape-starknet
+3. Install Ape Starknet:
 
+```bash
+pip install ape-starknet
 ape plugins install cairo starknet
 ```
 
-### Start Ape Starknet consol - on Starknet local network
+### Using Ape Console
 
-Start a local starknet network and interact with the network to manage account, contract and interact with contract.
+Start a local Starknet network and interact with contracts:
 
 ```bash
 ape console --network starknet:local
 ```
 
-### Declare the account you will use
+#### Example: Deploy and Interact with ERC20
 
-Define the account to manage your smart contracts
 ```python
+# Load account
 account = accounts.containers["starknet"].test_accounts[0]
-print(account)
-> 0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD
+
+# Declare ERC20 contract
+erc20 = account.declare(project.token.erc20)
+
+# Deploy ERC20
+erc20_instance = project.token.erc20.deploy(
+    "SHEFCRAFT",
+    "SHF",
+    6,
+    10000,
+    account.address,
+    sender=account
+)
+
+# Interact with contract
+erc20_instance.symbol()
+# Returns: SHF
+
+erc20_instance.totalSupply()
+# Returns: 10000
+
+erc20_instance.balanceOf(account.address)
+# Returns: 10000
 ```
 
-### Declare and deploy single contract
+#### Example: Deploy Upgradeable ERC20
 
 ```python
-account.declare(project.token.erc20)
-```
-
-Then, you need to define the value of parameters of your ERC20. Next, is a sample to deploy an ERC20.
-
-```python
-erc20 = project.token.erc20.deploy("SHEFCRAFT", "SHF", 6, 10000, 0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD, sender=account)
-```
-
-### Interact with ERC20 contract
-
-```python
-erc20.symbol()
-> SHF
-
-erc20.totalSupply()
->  10000
-
-erc20.balanceOf(0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD)
->  10000
-
-erc20.balanceOf(0x05df9253452dBfD8cedCcd0e7C1a76dB564b56f7Eb29f7937883bd8ce94f12F1)
->  0
-
-erc20.transfer(0x05df9253452dBfD8cedCcd0e7C1a76dB564b56f7Eb29f7937883bd8ce94f12F1, 10, sender=account)
-
-erc20.balanceOf(0x05df9253452dBfD8cedCcd0e7C1a76dB564b56f7Eb29f7937883bd8ce94f12F1)
->  10
-```
-
-### Declare and deploy Upgradeable ERC20 contract
-
-prerequisite: You need to calculate the selector value for 'initializer' method of ERC20 upgradeable.
-
-```python
+# Calculate initializer selector
 from starkware.starknet.public.abi import get_selector_from_name
-get_selector_from_name('initializer')
-> 1295919550572838631247819983596733806859788957403169325509326258146877103642
-```
+selector = get_selector_from_name('initializer')
 
-Declare the two contracts, ERC20 and Proxy, then deploy the Proxy contract with ERC20 class_hash and his parameters. 
-
-```python
-erc20declared = account.declare(project.token.erc20Upgradeable)
-
+# Declare contracts
+erc20_declared = account.declare(project.token.erc20Upgradeable)
 account.declare(project.proxy)
+
+# Prepare parameters
+params = [
+    "SHEFCRAFT",  # name
+    "SHF",        # symbol
+    6,            # decimals
+    10000,        # initial_supply
+    0,            # recipient (0 for now)
+    account.address,  # owner
+    account.address,  # proxy_admin
+    account.address   # recipient
+]
+
+# Deploy proxy
+proxy = project.proxy.deploy(
+    erc20_declared.class_hash,
+    selector,
+    len(params),
+    params,
+    sender=account
+)
 ```
 
-Then, you need to define the value of parameters of your ERC20. In addition, you need to add the owner and the proxy_admin account. 
-Next, is a sample to deploy a Proxy with an ERC20 upgradeable.
+### Testing on Testnet
 
-```python
-print(account)
-> 0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD
+1. Create an account on Starknet testnet:
 
-params = ["SHEFCRAFT", "SHF", 6, 10000, 0, 0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD, 0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD, 0x046854A8c52697D7d2a3F356c406754961407bCB7f642707C9Aaa5E7b1ca5aFD]
-
-proxy = project.proxy.deploy(erc20declared.class_hash, 1295919550572838631247819983596733806859788957403169325509326258146877103642, len(params), params, sender=account)
-```
-
-And you go, your ERC20 and your Proxy are deployed. 
-
-
-### Start Ape Starknet console - on Starknet Testnet
-
-Do the same operation as for Starknet local network, by changing the section "Declare the account you will use" with the section below, by the creation of an account on Starknet testnet.
-
-#### Create an account on Starknet Testnet
-
-To manage the deployment on Starknet testnet, you need to create and add funds to your account.
-
-Use the [Ape Starknet Account Management](https://github.com/ApeWorX/ape-starknet#account-management) to create an account on testnet and deploy the upgradeable smart contract on testnet with Ape 🧪
-
-create your account
 ```bash
-ape starknet accounts create <NEW-ALIAS>
+ape starknet accounts create <ALIAS>
 ```
 
-access to Starknet testnet
+2. Fund your account with testnet ETH
+
+3. Access testnet console:
+
 ```bash
 ape console --network starknet:testnet
 ```
 
-Define the account to manage your smart contracts
+4. Load your account:
+
 ```python
-account = accounts.load("<NEW-ALIAS>")
-print(account)
-> 0x0567.....9aDA
+account = accounts.load("<ALIAS>")
 ```
 
-Next, come back to "Declare and deploy contract".
+5. Deploy contracts using the same patterns as local development
+
+## Dependencies
+
+### Core Dependencies
+
+- `typer`: CLI framework
+- `rich`: Rich text and beautiful formatting in the terminal
+- `click`: Command line interface creation
+- `toml`: TOML file parsing
+- `requests`: HTTP library
+
+### Development Dependencies
+
+- `pytest`: Testing framework
+- `black`: Code formatter
+- `pylint`: Linter
+- `mypy`: Type checker
+- `pre-commit`: Git hooks
+
+## Architecture
+
+Shefcraft is built on top of the Ape framework, which provides:
+
+- Account management
+- Network configuration
+- Contract compilation and deployment
+- Transaction management
+
+The framework abstracts away the complexity of:
+
+- Proxy contract deployment
+- Initialization parameter encoding
+- Contract declaration and class hash management
+- Network-specific configurations
+
+## Roadmap
+
+Planned features:
+
+- Fully deterministic and idempotent deployments
+- Protostar compatibility
+- Nile compatibility
+- Automatic contract verification on StarkScan
+- Support for additional contract types
+- Deployment state management
+- Upgrade command for existing contracts
+
+## Contributing
+
+We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
+
+## License
+
+This project is licensed under the MIT License.
+
+## Resources
+
+### Cairo Documentation
+
+- [Proxy Upgrade Pattern](https://docs.openzeppelin.com/upgrades-plugins/1.x/proxies)
+- [OpenZeppelin Proxies Cairo](https://docs.openzeppelin.com/contracts-cairo/0.4.0b/proxies)
+- [OpenZeppelin ERC20 Cairo](https://github.com/OpenZeppelin/cairo-contracts/tree/ad399728e6fcd5956a4ed347fb5e8ee731d37ec4/src/openzeppelin/token/erc20)
+- [Starknet Guide - Writing upgradeable contracts](https://medium.com/@EmpiricNetwork/starknet-guide-writing-upgradable-contracts-using-a-proxy-af3f107f238b)
+
+### Ape Framework
+
+- [Ape Documentation](https://docs.apeworx.io/)
+- [Ape Starknet Plugin](https://github.com/ApeWorX/ape-starknet)
+
+## Support
+
+For issues, questions, or contributions, please open an issue on the GitHub repository or contact the maintainers.
